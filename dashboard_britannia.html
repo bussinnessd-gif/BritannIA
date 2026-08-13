@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BritannIA - Dashboard & Inteligencia de Mercado</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        britannia: {
+                            50: '#f0f5ff',
+                            100: '#e0eaff',
+                            600: '#1e40af',
+                            700: '#1d4ed8',
+                            900: '#0f172a', // Deep royal navy
+                            gold: '#f59e0b', // British academic gold
+                            accent: '#dc2626' // British crimson accent
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome & Chart.js -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="h-full bg-slate-100 text-slate-800 antialiased overflow-x-hidden">
+
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-900 p-4">
+        <div class="max-w-md w-full bg-white/15 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl p-8 text-white">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-britannia-gold to-amber-400 text-slate-900 font-bold text-2xl shadow-lg mb-4">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <h1 class="text-3xl font-extrabold tracking-tight">Britann<span class="text-britannia-gold">IA</span></h1>
+                <p class="text-slate-300 text-sm mt-1">Plataforma de Inteligencia Académica y Benchmarking</p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-5">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Usuario</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                            <i class="fa-solid fa-user"></i>
+                        </span>
+                        <input type="text" id="username" required placeholder="Ej. diaxs o ywatanir"
+                            class="w-full pl-10 pr-4 py-3 bg-slate-900/50 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-britannia-gold text-white placeholder-slate-500 text-sm transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Contraseña</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <input type="password" id="password" required placeholder="••••••••"
+                            class="w-full pl-10 pr-4 py-3 bg-slate-900/50 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-britannia-gold text-white placeholder-slate-500 text-sm transition">
+                    </div>
+                </div>
+
+                <div id="login-error" class="hidden text-red-400 text-xs text-center bg-red-950/50 border border-red-800 p-3 rounded-xl">
+                    Usuario o contraseña incorrectos. Usa las cuentas autorizadas.
+                </div>
+
+                <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-amber-500 to-britannia-gold text-slate-950 font-bold rounded-xl shadow-lg hover:from-amber-400 hover:to-amber-500 transition duration-200">
+                    Iniciar Sesión
+                </button>
+            </form>
+
+            <!-- Quick Access Helpers -->
+            <div class="mt-8 pt-6 border-t border-white/10">
+                <p class="text-xs text-slate-400 text-center mb-3">Accesos rápidos permitidos:</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="fillCredentials('diaxs', 'admin')" class="px-3 py-2 bg-slate-800/80 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-300 transition flex items-center justify-center space-x-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span class="font-mono">diaxs / admin</span>
+                    </button>
+                    <button onclick="fillCredentials('ywatanir', 'admin')" class="px-3 py-2 bg-slate-800/80 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-300 transition flex items-center justify-center space-x-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span class="font-mono">ywatanir / admin</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard-screen" class="hidden h-full flex flex-col md:flex-row">
+        <!-- Sidebar -->
+        <aside class="w-full md:w-64 bg-slate-900 text-white flex flex-col shadow-xl z-20">
+            <!-- Brand header -->
+            <div class="p-6 border-b border-slate-800 flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-britannia-gold to-amber-400 text-slate-900 font-bold flex items-center justify-center shadow">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h2 class="font-bold text-lg leading-tight tracking-wide">Britann<span class="text-britannia-gold">IA</span></h2>
+                    <span class="text-[10px] uppercase tracking-widest text-slate-400 font-medium">Enterprise Edition</span>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
+                <a href="#" onclick="switchTab('overview')" id="nav-overview" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl bg-blue-600 text-white font-medium text-xs transition shadow-sm">
+                    <i class="fa-solid fa-chart-pie w-5"></i>
+                    <span>Dashboard General</span>
+                </a>
+                <a href="#" onclick="switchTab('students')" id="nav-students" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium text-xs transition">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span>Alumnos & Demografía</span>
+                </a>
+                <a href="#" onclick="switchTab('market-map')" id="nav-market-map" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium text-xs transition">
+                    <i class="fa-solid fa-map-location-dot w-5"></i>
+                    <span>Mapa y Competencia</span>
+                </a>
+                <a href="#" onclick="switchTab('pricing')" id="nav-pricing" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium text-xs transition">
+                    <i class="fa-solid fa-tags w-5"></i>
+                    <span>Estructura de Cuotas</span>
+                </a>
+                <a href="#" onclick="switchTab('inflation-calc')" id="nav-inflation-calc" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium text-xs transition">
+                    <i class="fa-solid fa-calculator w-5"></i>
+                    <span>Calculadora Inflacionaria</span>
+                </a>
+                <a href="#" onclick="switchTab('investments')" id="nav-investments" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium text-xs transition">
+                    <i class="fa-solid fa-chart-line w-5"></i>
+                    <span>Inversiones & ROI</span>
+                </a>
+                <a href="#" onclick="switchTab('marketing')" id="nav-marketing" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium text-xs transition">
+                    <i class="fa-solid fa-bullhorn w-5"></i>
+                    <span>Marketing & Leads</span>
+                </a>
+                <a href="#" onclick="switchTab('scholarships')" id="nav-scholarships" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium text-xs transition">
+                    <i class="fa-solid fa-percent w-5"></i>
+                    <span>Calculadora de Becas</span>
+                </a>
+                <a href="#" onclick="switchTab('exams')" id="nav-exams" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium text-xs transition">
+                    <i class="fa-solid fa-award w-5"></i>
+                    <span>Exámenes Internacionales</span>
+                </a>
+                <a href="#" onclick="switchTab('teachers')" id="nav-teachers" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium text-xs transition">
+                    <i class="fa-solid fa-chalkboard-user w-5"></i>
+                    <span>Control de Profesores</span>
+                </a>
+                <a href="#" onclick="switchTab('cashflow')" id="nav-cashflow" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium text-xs transition">
+                    <i class="fa-solid fa-file-invoice-dollar w-5"></i>
+                    <span>Flujo de Caja (Cash Flow)</span>
+                </a>
+                <a href="#" onclick="switchTab('settings')" id="nav-settings" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium text-xs transition">
+                    <i class="fa-solid fa-gear w-5"></i>
+                    <span>Ajustes de Cuenta</span>
+                </a>
+            </nav>
+
+            <!-- User Footer Profile -->
+            <div class="p-4 border-t border-slate-800 bg-slate-950/40 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div id="user-avatar" class="w-9 h-9 rounded-full bg-blue-600 font-bold flex items-center justify-center text-sm shadow">D</div>
+                    <div>
+                        <p id="user-display-name" class="text-xs font-semibold text-white">Administrador</p>
+                        <p class="text-[10px] text-emerald-400 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> En Línea
+                        </p>
+                    </div>
+                </div>
+                <button onclick="handleLogout()" title="Cerrar Sesión" class="text-slate-400 hover:text-red-400 p-2 transition">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Wrapper -->
+        <div class="flex-1 flex flex-col h-full overflow-y-auto">
+            <!-- Top Navbar -->
+            <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shadow-sm sticky top-0 z-10">
+                <div class="flex items-center space-x-4">
+                    <h2 id="current-page-title" class="text-xl font-bold text-slate-900">Dashboard General</h2>
+                    <span class="hidden sm:inline-block px-3 py-1 bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold rounded-full">
+                        <i class="fa-solid fa-shield-halved mr-1"></i> Sede Quilmes Activa
+                    </span>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button onclick="triggerNotification()" class="p-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 relative transition">
+                        <i class="fa-regular fa-bell"></i>
+                        <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>
+                    </button>
+                </div>
+            </header>
+
+            <main class="flex-1 p-6 md:p-8">
+
+                <section id="tab-overview" class="space-y-6">
+                    <!-- Metrics Row -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                        <!-- Card 1: Satisfaction Rating -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div>
+                                <div class="flex items-center space-x-2">
+                                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Satisfacción</p>
+                                    <span class="px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[10px] font-bold rounded flex items-center gap-1" title="Sincronizado con Google Maps">
+                                        <i class="fa-brands fa-google text-[9px]"></i> Maps
+                                    </span>
+                                </div>
+                                <h3 id="metric-rating" class="text-3xl font-extrabold text-slate-900 mt-1">4.9/5</h3>
+                                <p id="maps-sync-status" class="text-xs text-emerald-600 font-semibold mt-1 flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> 
+                                    <span>Google Maps Sync (Activo)</span>
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-award"></i>
+                            </div>
+                        </div>
+
+                        <!-- Card 2: Active Students (Linked to Students Tab) -->
+                        <div onclick="switchTab('students')" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between cursor-pointer hover:shadow-md transition group">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Cantidad de Alumnos</p>
+                                <h3 id="metric-students" class="text-3xl font-extrabold text-slate-900 mt-1">340</h3>
+                                <p class="text-xs text-blue-600 font-semibold mt-1 flex items-center gap-1 group-hover:translate-x-1 transition">
+                                    <span>Ver desglose y demografía</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl group-hover:scale-110 transition">
+                                <i class="fa-solid fa-user-graduate"></i>
+                            </div>
+                        </div>
+
+                        <!-- Card 3: Competitor Average Fee -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Cuota Prom. Competencia</p>
+                                <h3 id="metric-comp-fee" class="text-3xl font-extrabold text-slate-900 mt-1">$145 USD</h3>
+                                <p class="text-xs text-amber-600 font-semibold mt-1 flex items-center gap-1">
+                                    <i class="fa-solid fa-chart-line"></i> <span>Zonal Quilmes (Est.)</span>
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-building-columns"></i>
+                            </div>
+                        </div>
+
+                        <!-- Card 4: Fee Structure Redirect Card -->
+                        <div onclick="switchTab('pricing')" class="bg-gradient-to-br from-blue-900 to-indigo-900 text-white p-6 rounded-2xl shadow-sm flex items-center justify-between cursor-pointer hover:shadow-lg transition group">
+                            <div>
+                                <p class="text-xs font-semibold text-blue-200 uppercase tracking-wider">Estructura de Cuotas</p>
+                                <h3 class="text-lg font-bold text-white mt-1">Ver Variaciones</h3>
+                                <p class="text-xs text-amber-400 font-medium mt-1 flex items-center gap-1 group-hover:translate-x-1 transition">
+                                    <span>Gestionar tarifas y planes</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-white/10 text-amber-400 flex items-center justify-center text-xl group-hover:scale-110 transition">
+                                <i class="fa-solid fa-tags"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Google Maps Live Sync Control Banner -->
+                    <div class="bg-gradient-to-r from-blue-900 to-indigo-950 text-white p-4 rounded-2xl shadow-lg flex flex-col md:flex-row items-center justify-between gap-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-amber-400 text-lg">
+                                <i class="fa-solid fa-satellite-dish"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-sm">Auditoría con Google Maps (Actualización Periódica)</h4>
+                                <p id="last-sync-text" class="text-xs text-slate-300">Última revisión sincronizada con Google Maps: Hoy.</p>
+                            </div>
+                        </div>
+                        <button onclick="syncWithGoogleMaps(true)" id="sync-btn" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow transition flex items-center space-x-2">
+                            <i class="fa-solid fa-rotate"></i>
+                            <span>Sincronizar Google Maps Ahora</span>
+                        </button>
+                    </div>
+
+                    <!-- Charts Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-bold text-slate-900">Comparativa de Precios vs Competencia (Quilmes)</h3>
+                                <button onclick="switchTab('pricing')" class="text-xs text-blue-600 hover:underline font-semibold">Ver detalle completo &rarr;</button>
+                            </div>
+                            <div class="h-72">
+                                <canvas id="marketComparisonChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <h3 class="font-bold text-slate-900 mb-1">Crecimiento Mensual de Alumnos</h3>
+                                <p class="text-xs text-slate-500 mb-4">Evolución de matrícula reciente</p>
+                                <div class="h-48 flex items-center justify-center">
+                                    <canvas id="overviewStudentsGrowthChart"></canvas>
+                                </div>
+                            </div>
+                            <div class="pt-4 border-t border-slate-100 flex justify-between text-xs text-slate-600 font-medium">
+                                <span><i class="fa-solid fa-arrow-trend-up text-emerald-500 mr-1"></i> Tendencia Positiva</span>
+                                <button onclick="switchTab('students')" class="text-blue-600 font-semibold hover:underline">Ver sección &rarr;</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-students" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-users text-blue-600 mr-2"></i> Gestión Demográfica y Evolución de Alumnos</h3>
+                                <p class="text-xs text-slate-500">Actualiza las cantidades por segmento de edad y monitorea el crecimiento mensual de la matrícula en BritannIA.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold rounded-lg border border-blue-200">
+                                    Total Activo: <strong id="students-badge-total">340</strong> alumnos
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Editor & Stats Grid -->
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <!-- Input Form to Update Counts -->
+                            <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
+                                <h4 class="font-bold text-sm text-slate-900 border-b border-slate-200 pb-2">Actualizar Cantidad de Alumnos</h4>
+                                <form id="students-form" onsubmit="handleStudentsUpdate(event)" class="space-y-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Niños (Kids)</label>
+                                        <input type="number" id="input-kids" value="110" min="0" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Adolescentes (Teens)</label>
+                                        <input type="number" id="input-teens" value="130" min="0" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Adultos (General & Business)</label>
+                                        <input type="number" id="input-adults" value="100" min="0" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                    </div>
+                                    <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition shadow">
+                                        Actualizar Demografía & Dashboard
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- Doughnut Chart: Demographics -->
+                            <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 flex flex-col justify-between">
+                                <h4 class="font-bold text-sm text-slate-900 mb-2">Distribución por Edades</h4>
+                                <div class="h-48 flex items-center justify-center">
+                                    <canvas id="studentsDemographicsChart"></canvas>
+                                </div>
+                                <div class="pt-3 border-t border-slate-200 flex justify-between text-xs text-slate-600 font-medium">
+                                    <span><i class="fa-solid fa-circle text-blue-600 mr-1"></i> Niños</span>
+                                    <span><i class="fa-solid fa-circle text-amber-500 mr-1"></i> Teens</span>
+                                    <span><i class="fa-solid fa-circle text-emerald-500 mr-1"></i> Adultos</span>
+                                </div>
+                            </div>
+
+                            <!-- Line Chart: Monthly Growth / Trend -->
+                            <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 flex flex-col justify-between">
+                                <h4 class="font-bold text-sm text-slate-900 mb-2">Evolución Mes a Mes (Tendencia)</h4>
+                                <div class="h-48 flex items-center justify-center">
+                                    <canvas id="studentsGrowthChart"></canvas>
+                                </div>
+                                <p class="text-[11px] text-slate-500 pt-3 border-t border-slate-200">
+                                    <i class="fa-solid fa-circle-info text-blue-600 mr-1"></i> Seguimiento mensual de altas, bajas y mantenimiento de matrícula.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-market-map" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-map-location-dot text-blue-600 mr-2"></i> Mapa interactivo y Competencia en Quilmes (Google Maps)</h3>
+                                <p class="text-xs text-slate-500">Visualización integrada de institutos de inglés y colegios bilingües cercanos según Google Maps.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-lg border border-emerald-200">
+                                    <i class="fa-solid fa-circle-check text-[10px] mr-1"></i> Google Maps API Conectada
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Embedded Google Maps & Selector Grid -->
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <!-- Google Maps Live Embed Frame -->
+                            <div class="lg:col-span-2 h-[450px] rounded-2xl overflow-hidden border border-slate-200 shadow-inner relative bg-slate-100">
+                                <iframe 
+                                    width="100%" 
+                                    height="100%" 
+                                    style="border:0;" 
+                                    allowfullscreen="" 
+                                    loading="lazy" 
+                                    referrerpolicy="no-referrer-when-downgrade"
+                                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d13106.6789!2d-58.2525!3d-34.7225!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x95a3294718db8c6f%3A0x1!2sQuilmes%2C%20Provincia%20de%20Buenos%20Aires!5e0!3m2!1ses!2sar!4v1650000000000!5m2!1ses!2sar">
+                                </iframe>
+                                <div class="absolute bottom-4 left-4 bg-slate-900/90 backdrop-blur text-white px-4 py-2 rounded-xl text-xs shadow-lg border border-slate-700">
+                                    <i class="fa-solid fa-location-crosshairs text-amber-400 mr-1"></i> Sede Central: Quilmes Centro
+                                </div>
+                            </div>
+
+                            <!-- Real Institutes List from Google Maps -->
+                            <div class="h-[450px] overflow-y-auto space-y-3 pr-1">
+                                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider px-1">Institutos Verificados en Google Maps</h4>
+
+                                <div onclick="selectInstitute('Instituto Argentino de Cultura Británica de Quilmes', '$155', '4.6', 'Alsina 296, Quilmes', '+54 11 4253-0931', 'https://maps.google.com/?cid=12355014875925574299')" class="p-4 bg-slate-50 hover:bg-blue-50/50 border border-slate-200 rounded-xl cursor-pointer transition space-y-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-slate-900">IACB Quilmes (Centro)</span>
+                                        <span class="text-xs font-semibold text-amber-600">4.6 ⭐</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i> Alsina 296, Quilmes</p>
+                                    <p class="text-[11px] font-mono text-blue-600 font-semibold">Cuota est: $155 / mes</p>
+                                </div>
+
+                                <div onclick="selectInstitute('Liceo Cultural Británico | Sede Quilmes', '$150', '4.8', 'Sarmiento 566, Quilmes', '+54 11 6866-8375', 'https://maps.google.com/?cid=6412995786172404084')" class="p-4 bg-slate-50 hover:bg-blue-50/50 border border-slate-200 rounded-xl cursor-pointer transition space-y-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-slate-900">Liceo Cultural Británico</span>
+                                        <span class="text-xs font-semibold text-amber-600">4.8 ⭐</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i> Sarmiento 566, Quilmes</p>
+                                    <p class="text-[11px] font-mono text-blue-600 font-semibold">Cuota est: $150 / mes</p>
+                                </div>
+
+                                <div onclick="selectInstitute('Quilmes School of Language', '$140', '5.0', 'Azcuénaga 1865, Quilmes', '+54 11 6592-7229', 'https://maps.google.com/?cid=11763037952924972459')" class="p-4 bg-slate-50 hover:bg-blue-50/50 border border-slate-200 rounded-xl cursor-pointer transition space-y-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-slate-900">Quilmes School of Language</span>
+                                        <span class="text-xs font-semibold text-amber-600">5.0 ⭐</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i> Azcuénaga 1865, Quilmes</p>
+                                    <p class="text-[11px] font-mono text-blue-600 font-semibold">Cuota est: $140 / mes</p>
+                                </div>
+
+                                <div onclick="selectInstitute('St George\'s College | Quilmes Campus', '$280', '4.9', 'Guido 651, Quilmes', '+54 11 5277-8588', 'https://maps.google.com/?cid=6354039970507850779')" class="p-4 bg-slate-50 hover:bg-blue-50/50 border border-slate-200 rounded-xl cursor-pointer transition space-y-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-slate-900">St George's College</span>
+                                        <span class="text-xs font-semibold text-amber-600">Exclusivo ⭐</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i> Guido 651, Quilmes</p>
+                                    <p class="text-[11px] font-mono text-blue-600 font-semibold">Cuota est: $280 / mes</p>
+                                </div>
+
+                                <div onclick="selectInstitute('Instituto Buckingham Quilmes', '$165', '4.7', 'Castro 3202, Quilmes Oeste', '+54 11 5125-5428', 'https://maps.google.com/?cid=16095384532958092329')" class="p-4 bg-slate-50 hover:bg-blue-50/50 border border-slate-200 rounded-xl cursor-pointer transition space-y-1">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-slate-900">Instituto Buckingham</span>
+                                        <span class="text-xs font-semibold text-amber-600">4.7 ⭐</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i> Castro 3202, Quilmes Oeste</p>
+                                    <p class="text-[11px] font-mono text-blue-600 font-semibold">Cuota est: $165 / mes</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Selected Institute Detail Card -->
+                        <div id="competitor-details" class="bg-slate-50 border border-slate-200 p-6 rounded-2xl grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
+                            <div>
+                                <span class="text-[10px] uppercase font-bold text-slate-400">Instituto Seleccionado</span>
+                                <h4 id="comp-name" class="font-bold text-sm text-slate-900 mt-0.5">Selecciona un instituto de la lista</h4>
+                            </div>
+                            <div>
+                                <span class="text-[10px] uppercase font-bold text-slate-400">Cuota Referencia Google Maps</span>
+                                <p id="comp-price" class="text-lg font-extrabold text-blue-600">-</p>
+                            </div>
+                            <div>
+                                <span class="text-[10px] uppercase font-bold text-slate-400">Valoración y Dirección</span>
+                                <p id="comp-rating" class="text-xs font-bold text-slate-700">-</p>
+                            </div>
+                            <div>
+                                <span class="text-[10px] uppercase font-bold text-slate-400">Contacto & Enlace Maps</span>
+                                <div id="comp-actions" class="mt-1">
+                                    <span class="text-xs text-slate-500">Haz clic en cualquier instituto arriba.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-pricing" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-tags text-blue-600 mr-2"></i> Estructura y Variaciones de Cuotas</h3>
+                                <p class="text-xs text-slate-500">Administra las diferentes categorías de cuotas, becas, modalidades y convenios corporativos de BritannIA.</p>
+                            </div>
+                            <button onclick="showCustomModal('Nueva Tarifa', 'Módulo listo para registrar variaciones de precios y descuentos institucionales.')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition shadow">
+                                <i class="fa-solid fa-plus mr-1"></i> Agregar Categoría de Cuota
+                            </button>
+                        </div>
+
+                        <!-- Pricing Table Mockup -->
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500 uppercase tracking-wider">
+                                        <th class="p-4 font-semibold">Programa / Modalidad</th>
+                                        <th class="p-4 font-semibold">Frecuencia</th>
+                                        <th class="p-4 font-semibold">Cuota Base ($ USD)</th>
+                                        <th class="p-4 font-semibold">Descuento Convenio</th>
+                                        <th class="p-4 font-semibold text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-slate-700 text-xs">
+                                    <tr class="hover:bg-slate-50/50 transition">
+                                        <td class="p-4 font-bold text-slate-900">Inglés General Intensivo</td>
+                                        <td class="p-4">Lunes a Jueves (2 hrs)</td>
+                                        <td class="p-4 font-mono font-semibold text-blue-600">$140.00</td>
+                                        <td class="p-4"><span class="px-2 py-1 bg-emerald-50 text-emerald-700 font-semibold rounded-md">10% Corporativo</span></td>
+                                        <td class="p-4 text-right">
+                                            <button onclick="showCustomModal('Editar Cuota', 'Abriendo editor de tarifa para Inglés General Intensivo.')" class="text-slate-400 hover:text-blue-600 p-1.5"><i class="fa-solid fa-pen"></i></button>
+                                        </td>
+                                    </tr>
+                                    <tr class="hover:bg-slate-50/50 transition">
+                                        <td class="p-4 font-bold text-slate-900">Business English Ejecutivos</td>
+                                        <td class="p-4">Sábados Intensivos</td>
+                                        <td class="p-4 font-mono font-semibold text-blue-600">$180.00</td>
+                                        <td class="p-4"><span class="px-2 py-1 bg-slate-100 text-slate-600 font-semibold rounded-md">Ninguno</span></td>
+                                        <td class="p-4 text-right">
+                                            <button onclick="showCustomModal('Editar Cuota', 'Abriendo editor de tarifa para Business English.')" class="text-slate-400 hover:text-blue-600 p-1.5"><i class="fa-solid fa-pen"></i></button>
+                                        </td>
+                                    </tr>
+                                    <tr class="hover:bg-slate-50/50 transition">
+                                        <td class="p-4 font-bold text-slate-900">Kids & Teens Junior</td>
+                                        <td class="p-4">Martes y Jueves</td>
+                                        <td class="p-4 font-mono font-semibold text-blue-600">$115.00</td>
+                                        <td class="p-4"><span class="px-2 py-1 bg-amber-50 text-amber-700 font-semibold rounded-md">15% Hermanos</span></td>
+                                        <td class="p-4 text-right">
+                                            <button onclick="showCustomModal('Editar Cuota', 'Abriendo editor de tarifa para Kids & Teens.')" class="text-slate-400 hover:text-blue-600 p-1.5"><i class="fa-solid fa-pen"></i></button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-inflation-calc" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-calculator text-blue-600 mr-2"></i> Calculadora Inflacionaria de Cuotas</h3>
+                            <p class="text-xs text-slate-500">Simula el impacto de la inflación mensual en las cuotas del instituto para mantener el equilibrio financiero y operativo.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="space-y-4 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Cuota Base Actual ($ USD)</label>
+                                    <input type="number" id="inf-base-fee" value="140" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Inflación Mensual Estimada (%)</label>
+                                    <input type="number" id="inf-monthly-rate" value="4.5" step="0.1" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Plazo de Proyección (Meses)</label>
+                                    <input type="number" id="inf-months" value="6" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <button onclick="calculateInflation()" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition shadow">
+                                    Calcular Proyección
+                                </button>
+                            </div>
+
+                            <div class="md:col-span-2 bg-slate-900 text-white p-6 rounded-2xl shadow flex flex-col justify-between">
+                                <div>
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Resultado de la Proyección Inflacionaria</h4>
+                                    <div id="inflation-result-container" class="space-y-3 mt-4">
+                                        <p class="text-sm text-slate-300">Haz clic en "Calcular Proyección" para ver cómo evolucionará la cuota mes a mes protegiendo los márgenes de BritannIA.</p>
+                                    </div>
+                                </div>
+                                <div class="pt-4 border-t border-slate-800 text-[11px] text-amber-400 flex items-center gap-1">
+                                    <i class="fa-solid fa-triangle-exclamation"></i> Sugerencia: Actualizar tarifas trimestralmente para evitar desfasaje con la competencia zonal.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-investments" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-chart-line text-blue-600 mr-2"></i> Simulador de Inversiones y Retorno (ROI)</h3>
+                            <p class="text-xs text-slate-500">Evalúa la rentabilidad de reinvertir en tecnología, equipamiento multimedia, o expansión de aulas en la sede Quilmes.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="space-y-4 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Tipo de Proyecto</label>
+                                    <select id="inv-type" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                        <option value="multimedia">Aulas Multimedia / Pizarras Interactivas</option>
+                                        <option value="marketing">Campaña Digital de Captación Masiva</option>
+                                        <option value="expansion">Acondicionamiento Nuevas Aulas</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Inversión Inicial ($ USD)</label>
+                                    <input type="number" id="inv-amount" value="5000" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Retorno Estimado Mensual ($ USD)</label>
+                                    <input type="number" id="inv-monthly-return" value="950" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <button onclick="calculateInvestmentROI()" class="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl transition shadow">
+                                    Simular Retorno de Inversión
+                                </button>
+                            </div>
+
+                            <div class="md:col-span-2 bg-gradient-to-br from-blue-900 to-indigo-950 text-white p-6 rounded-2xl shadow flex flex-col justify-between">
+                                <div>
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">Análisis Financiero del Proyecto</h4>
+                                    <div id="investment-result-container" class="space-y-4 mt-4">
+                                        <p class="text-sm text-slate-200">Configura los parámetros del proyecto a la izquierda y presiona simular para obtener el período de recuperación (Payback) y el ROI estimado.</p>
+                                    </div>
+                                </div>
+                                <div class="pt-4 border-t border-white/10 text-[11px] text-slate-300">
+                                    <i class="fa-solid fa-circle-info text-amber-400 mr-1"></i> Diseñado para la toma de decisiones gerenciales en BritannIA.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-marketing" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-bullhorn text-blue-600 mr-2"></i> Módulo de Marketing y Adquisición de Alumnos (Leads)</h3>
+                                <p class="text-xs text-slate-500">Mide el costo por adquisición (CPA), los canales de captación digital y la eficiencia de tus campañas para BritannIA.</p>
+                            </div>
+                            <span class="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold rounded-lg border border-blue-200">
+                                <i class="fa-solid fa-chart-pie mr-1"></i> Rendimiento de Canales Activo
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <!-- Inputs & Calculator -->
+                            <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
+                                <h4 class="font-bold text-sm text-slate-900 border-b border-slate-200 pb-2">Simulador de Campaña Ads</h4>
+                                <form onsubmit="calculateMarketingMetrics(event)" class="space-y-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Inversión Publicitaria Mensual ($ USD)</label>
+                                        <input type="number" id="mkt-spend" value="800" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Leads / Consultas Generadas</label>
+                                        <input type="number" id="mkt-leads" value="120" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Alumnos Matrículas Concretadas</label>
+                                        <input type="number" id="mkt-enrolled" value="30" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                    </div>
+                                    <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition shadow">
+                                        Calcular CPA y Eficiencia
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- Results Cards & Metrics -->
+                            <div class="bg-slate-900 text-white p-6 rounded-2xl shadow flex flex-col justify-between">
+                                <div>
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">Indicadores Clave de Adquisición</h4>
+                                    <div class="grid grid-cols-2 gap-4 mt-4">
+                                        <div class="bg-white/10 p-4 rounded-xl border border-white/10">
+                                            <span class="text-[10px] uppercase font-bold text-slate-300">Costo por Lead (CPL)</span>
+                                            <p id="mkt-res-cpl" class="text-2xl font-mono font-extrabold text-white mt-1">$6.67</p>
+                                        </div>
+                                        <div class="bg-white/10 p-4 rounded-xl border border-white/10">
+                                            <span class="text-[10px] uppercase font-bold text-slate-300">Costo Adquisición (CPA)</span>
+                                            <p id="mkt-res-cpa" class="text-2xl font-mono font-extrabold text-amber-400 mt-1">$26.67</p>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4 bg-white/10 p-4 rounded-xl border border-white/10">
+                                        <span class="text-[10px] uppercase font-bold text-slate-300">Tasa de Conversión (Leads a Alumnos)</span>
+                                        <p id="mkt-res-conversion" class="text-xl font-mono font-bold text-emerald-400 mt-1">25.0%</p>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-slate-300 pt-3 border-t border-slate-800">
+                                    <i class="fa-solid fa-circle-info text-amber-400 mr-1"></i> Optimiza campañas en Meta Ads y Google Ads para mantener tu CPA por debajo de $30 USD.
+                                </p>
+                            </div>
+
+                            <!-- Channel Breakdown Chart -->
+                            <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 flex flex-col justify-between">
+                                <h4 class="font-bold text-sm text-slate-900 mb-2">Origen de Inscripciones (Canales)</h4>
+                                <div class="h-48 flex items-center justify-center">
+                                    <canvas id="marketingChannelsChart"></canvas>
+                                </div>
+                                <div class="pt-3 border-t border-slate-200 flex justify-between text-[11px] text-slate-600 font-medium">
+                                    <span><i class="fa-solid fa-circle text-blue-600 mr-1"></i> Meta Ads</span>
+                                    <span><i class="fa-solid fa-circle text-amber-500 mr-1"></i> Google Ads</span>
+                                    <span><i class="fa-solid fa-circle text-emerald-500 mr-1"></i> Referidos</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-scholarships" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-percent text-blue-600 mr-2"></i> Calculadora de Becas, Promociones y Convenios</h3>
+                                <p class="text-xs text-slate-500">Simula el impacto financiero de aplicar descuentos por hermanos, pago adelantado o convenios corporativos en la cuota neta.</p>
+                            </div>
+                            <span class="px-3 py-1 bg-amber-50 text-amber-800 text-xs font-semibold rounded-lg border border-amber-200">
+                                <i class="fa-solid fa-calculator mr-1"></i> Control de Flujo de Caja
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <!-- Input Controls -->
+                            <div class="space-y-4 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Cuota Base Estándar ($ USD)</label>
+                                    <input type="number" id="sch-base-fee" value="140" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Tipo de Promoción / Convenio</label>
+                                    <select id="sch-type" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                        <option value="15">Descuento Hermanos (15%)</option>
+                                        <option value="10">Pago Anticipado / Cash (10%)</option>
+                                        <option value="20">Convenio Corporativo / Empresa (20%)</option>
+                                        <option value="30">Beca Académica Parcial (30%)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Cantidad de Alumnos en esta Modalidad</label>
+                                    <input type="number" id="sch-students-qty" value="25" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <button onclick="calculateScholarshipImpact()" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition shadow">
+                                    Simular Impacto Financiero
+                                </button>
+                            </div>
+
+                            <!-- Results Output -->
+                            <div class="md:col-span-2 bg-gradient-to-br from-slate-900 to-indigo-950 text-white p-6 rounded-2xl shadow flex flex-col justify-between">
+                                <div>
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">Reporte de Impacto en Facturación</h4>
+                                    <div id="scholarship-result-container" class="space-y-4 mt-4">
+                                        <p class="text-sm text-slate-200">Configura los parámetros a la izquierda y haz clic en "Simular Impacto Financiero" para ver el descuento unitario, la cuota neta resultante y el total recaudado por el grupo.</p>
+                                    </div>
+                                </div>
+                                <div class="pt-4 border-t border-white/10 text-[11px] text-slate-300">
+                                    <i class="fa-solid fa-circle-info text-amber-400 mr-1"></i> Herramienta para evitar márgenes negativos al negociar convenios corporativos en Quilmes.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-exams" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-award text-blue-600 mr-2"></i> Gestión de Exámenes Internacionales (Cambridge / IELTS)</h3>
+                                <p class="text-xs text-slate-500">Controla el calendario de inscripciones, costos en moneda extranjera, preparación específica y porcentajes de aprobación.</p>
+                            </div>
+                            <button onclick="showCustomModal('Inscripción Examen', 'Formulario para registrar nuevo alumno en examen oficial Cambridge.')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition shadow">
+                                <i class="fa-solid fa-plus mr-1"></i> Inscribir Alumno a Examen
+                            </button>
+                        </div>
+
+                        <!-- Exams Table -->
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs text-slate-500 uppercase tracking-wider">
+                                        <th class="p-4 font-semibold">Nivel / Certificación</th>
+                                        <th class="p-4 font-semibold">Fecha Límite Inscripción</th>
+                                        <th class="p-4 font-semibold">Fecha de Examen</th>
+                                        <th class="p-4 font-semibold">Costo Oficial ($ USD)</th>
+                                        <th class="p-4 font-semibold">Alumnos Inscriptos</th>
+                                        <th class="p-4 font-semibold text-right">Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-slate-700 text-xs">
+                                    <tr class="hover:bg-slate-50/50 transition">
+                                        <td class="p-4 font-bold text-slate-900">B2 First (FCE) Cambridge</td>
+                                        <td class="p-4">15 de Mayo, 2026</td>
+                                        <td class="p-4">20 de Junio, 2026</td>
+                                        <td class="p-4 font-mono font-semibold text-blue-600">$220.00</td>
+                                        <td class="p-4 font-mono">18 alumnos</td>
+                                        <td class="p-4 text-right"><span class="px-2.5 py-1 bg-amber-50 text-amber-700 font-semibold rounded-md">Abierto</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-slate-50/50 transition">
+                                        <td class="p-4 font-bold text-slate-900">C1 Advanced (CAE) Cambridge</td>
+                                        <td class="p-4">10 de Mayo, 2026</td>
+                                        <td class="p-4">15 de Junio, 2026</td>
+                                        <td class="p-4 font-mono font-semibold text-blue-600">$260.00</td>
+                                        <td class="p-4 font-mono">12 alumnos</td>
+                                        <td class="p-4 text-right"><span class="px-2.5 py-1 bg-amber-50 text-amber-700 font-semibold rounded-md">Abierto</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-slate-50/50 transition">
+                                        <td class="p-4 font-bold text-slate-900">IELTS Academic Training</td>
+                                        <td class="p-4">28 de Mayo, 2026</td>
+                                        <td class="p-4">10 de Julio, 2026</td>
+                                        <td class="p-4 font-mono font-semibold text-blue-600">$290.00</td>
+                                        <td class="p-4 font-mono">8 alumnos</td>
+                                        <td class="p-4 text-right"><span class="px-2.5 py-1 bg-blue-50 text-blue-700 font-semibold rounded-md">Próximamente</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-teachers" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-chalkboard-user text-blue-600 mr-2"></i> Control de Profesores y Liquidación de Honorarios</h3>
+                                <p class="text-xs text-slate-500">Gestiona las horas cátedra dictadas, tarifas por hora y cálculo automático de la nómina mensual de docentes.</p>
+                            </div>
+                            <button onclick="showCustomModal('Nuevo Profesor', 'Formulario para registrar alta de docente en el plantel.')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition shadow">
+                                <i class="fa-solid fa-plus mr-1"></i> Registrar Docente
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <!-- Payroll Simulator -->
+                            <div class="space-y-4 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                                <h4 class="font-bold text-sm text-slate-900 border-b border-slate-200 pb-2">Simulador de Honorarios</h4>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Horas Cátedra Mensuales</label>
+                                    <input type="number" id="teach-hours" value="65" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Tarifa por Hora ($ USD)</label>
+                                    <input type="number" id="teach-rate" value="18" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <button onclick="calculateTeacherPayroll()" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition shadow">
+                                    Calcular Honorarios
+                                </button>
+                            </div>
+
+                            <!-- Payroll Output -->
+                            <div class="md:col-span-2 bg-slate-900 text-white p-6 rounded-2xl shadow flex flex-col justify-between">
+                                <div>
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">Resultado de Liquidación Docente</h4>
+                                    <div id="teacher-result-container" class="space-y-3 mt-4">
+                                        <p class="text-sm text-slate-300">Configura las horas y la tarifa a la izquierda para calcular el total a abonar en concepto de honorarios mensuales.</p>
+                                    </div>
+                                </div>
+                                <div class="pt-4 border-t border-slate-800 text-[11px] text-slate-400">
+                                    <i class="fa-solid fa-circle-info text-amber-400 mr-1"></i> Asignado automáticamente según las comisiones y grupos activos en Quilmes.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-cashflow" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-file-invoice-dollar text-blue-600 mr-2"></i> Flujo de Caja y Proyección Financiera (Cash Flow)</h3>
+                                <p class="text-xs text-slate-500">Contrasta los ingresos totales por cuotas frente a los gastos fijos mensuales (alquiler, servicios, sueldos y marketing).</p>
+                            </div>
+                            <span class="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-lg border border-emerald-200">
+                                <i class="fa-solid fa-circle-check text-[10px] mr-1"></i> Balance Saludable
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <!-- Inputs -->
+                            <div class="space-y-4 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                                <h4 class="font-bold text-sm text-slate-900 border-b border-slate-200 pb-2">Parámetros Financieros</h4>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Ingresos Totales Cuotas ($ USD)</label>
+                                    <input type="number" id="cf-revenue" value="47600" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Gastos Totales (Sueldos + Alquiler + Ads) ($)</label>
+                                    <input type="number" id="cf-expenses" value="31500" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600">
+                                </div>
+                                <button onclick="calculateCashFlow()" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition shadow">
+                                    Generar Balance Cash Flow
+                                </button>
+                            </div>
+
+                            <!-- Results -->
+                            <div class="md:col-span-2 bg-gradient-to-br from-blue-900 to-indigo-950 text-white p-6 rounded-2xl shadow flex flex-col justify-between">
+                                <div>
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">Reporte de Superávit / Déficit</h4>
+                                    <div id="cashflow-result-container" class="space-y-4 mt-4">
+                                        <p class="text-sm text-slate-200">Haz clic en "Generar Balance Cash Flow" para visualizar el margen neto operativo y el remanente disponible para reinversión.</p>
+                                    </div>
+                                </div>
+                                <div class="pt-4 border-t border-white/10 text-[11px] text-slate-300">
+                                    <i class="fa-solid fa-circle-info text-amber-400 mr-1"></i> Control integral del flujo monetario para la administración de BritannIA.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-settings" class="hidden space-y-6 max-w-2xl">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-gear text-blue-600 mr-2"></i> Configuración de Cuenta</h3>
+                            <p class="text-xs text-slate-500">Actualiza tus credenciales de acceso, nombre de usuario y perfil institucional.</p>
+                        </div>
+
+                        <form id="settings-form" onsubmit="saveAccountSettings(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Nombre Completo / Mostrar</label>
+                                <input type="text" id="settings-name" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Nombre de Usuario</label>
+                                <input type="text" id="settings-username" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            </div>
+                            <div class="pt-2 border-t border-slate-100">
+                                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Nueva Contraseña (opcional)</label>
+                                <input type="password" id="settings-password" placeholder="Dejar en blanco para mantener actual" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                            </div>
+                            <div class="pt-4">
+                                <button type="submit" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition shadow">Guardar Cambios de Cuenta</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Custom Modal instead of alert() -->
+    <div id="custom-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white max-w-sm w-full rounded-2xl p-6 shadow-2xl text-center space-y-4">
+            <div id="modal-icon" class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-info"></i>
+            </div>
+            <h3 id="modal-title" class="font-bold text-lg text-slate-900">Título</h3>
+            <p id="modal-message" class="text-xs text-slate-600">Mensaje</p>
+            <button onclick="closeCustomModal()" class="w-full py-2.5 bg-slate-900 text-white font-semibold text-xs rounded-xl hover:bg-slate-800 transition">Entendido</button>
+        </div>
+    </div>
+
+    <script>
+        let currentUserSession = null;
+
+        let studentState = {
+            kids: 110,
+            teens: 130,
+            adults: 100,
+            monthlyHistory: [290, 310, 325, 340]
+        };
+
+        function fillCredentials(user, pass) {
+            document.getElementById('username').value = user;
+            document.getElementById('password').value = pass;
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const u = document.getElementById('username').value.trim();
+            const p = document.getElementById('password').value.trim();
+
+            const validUsers = [
+                { user: 'diaxs', pass: 'admin', name: 'Director Diazs' },
+                { user: 'ywatanir', pass: 'admin', name: 'Directora Ywatanir' }
+            ];
+
+            const found = validUsers.find(item => item.user === u && item.pass === p);
+
+            if (found) {
+                currentUserSession = { ...found };
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('dashboard-screen').classList.remove('hidden');
+                document.getElementById('user-display-name').textContent = currentUserSession.name;
+                document.getElementById('user-avatar').textContent = currentUserSession.name.charAt(9) || currentUserSession.name.charAt(11) || 'B';
+                
+                document.getElementById('settings-name').value = currentUserSession.name;
+                document.getElementById('settings-username').value = currentUserSession.user;
+                document.getElementById('settings-password').value = '';
+
+                initCharts();
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            currentUserSession = null;
+            document.getElementById('dashboard-screen').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('login-error').classList.add('hidden');
+        }
+
+        function switchTab(tabId) {
+            const tabs = ['overview', 'students', 'market-map', 'pricing', 'inflation-calc', 'investments', 'marketing', 'scholarships', 'exams', 'teachers', 'cashflow', 'settings'];
+            tabs.forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const navBtn = document.getElementById(`nav-${t}`);
+                if (t === tabId) {
+                    section.classList.remove('hidden');
+                    navBtn.className = "flex items-center space-x-3 px-3.5 py-2.5 rounded-xl bg-blue-600 text-white font-medium text-xs transition shadow-sm";
+                } else {
+                    section.classList.add('hidden');
+                    navBtn.className = "flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium text-xs transition";
+                }
+            });
+
+            const titles = {
+                'overview': 'Dashboard General',
+                'students': 'Alumnos & Demografía',
+                'market-map': 'Mapa Google y Competencia en Quilmes',
+                'pricing': 'Estructura y Variaciones de Cuotas',
+                'inflation-calc': 'Calculadora Inflacionaria',
+                'investments': 'Inversiones y Retorno (ROI)',
+                'marketing': 'Marketing & Adquisición de Leads',
+                'scholarships': 'Calculadora de Becas y Convenios',
+                'exams': 'Exámenes Internacionales (Cambridge / IELTS)',
+                'teachers': 'Control de Profesores y Honorarios',
+                'cashflow': 'Flujo de Caja y Proyección Financiera',
+                'settings': 'Ajustes de Cuenta'
+            };
+            document.getElementById('current-page-title').textContent = titles[tabId];
+        }
+
+        function handleStudentsUpdate(event) {
+            event.preventDefault();
+            const k = parseInt(document.getElementById('input-kids').value) || 0;
+            const t = parseInt(document.getElementById('input-teens').value) || 0;
+            const a = parseInt(document.getElementById('input-adults').value) || 0;
+
+            studentState.kids = k;
+            studentState.teens = t;
+            studentState.adults = a;
+            const total = k + t + a;
+
+            studentState.monthlyHistory[studentState.monthlyHistory.length - 1] = total;
+
+            document.getElementById('metric-students').textContent = total;
+            document.getElementById('students-badge-total').textContent = total;
+
+            updateChartsData();
+            showCustomModal('Demografía Actualizada', `Los datos se han guardado con éxito. El total actual de alumnos es de ${total} estudiantes.`);
+        }
+
+        function calculateInflation() {
+            const baseFee = parseFloat(document.getElementById('inf-base-fee').value) || 140;
+            const monthlyRate = parseFloat(document.getElementById('inf-monthly-rate').value) / 100 || 0.045;
+            const months = parseInt(document.getElementById('inf-months').value) || 6;
+
+            let current = baseFee;
+            let html = `<div class="grid grid-cols-2 md:grid-cols-3 gap-3">`;
+            
+            for (let i = 1; i <= months; i++) {
+                current = current * (1 + monthlyRate);
+                html += `
+                    <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                        <span class="text-[10px] uppercase font-bold text-slate-400">Mes ${i}</span>
+                        <p class="text-base font-mono font-extrabold text-amber-400 mt-0.5">$${current.toFixed(2)} USD</p>
+                    </div>
+                `;
+            }
+            html += `</div>`;
+            document.getElementById('inflation-result-container').innerHTML = html;
+        }
+
+        function calculateInvestmentROI() {
+            const amount = parseFloat(document.getElementById('inv-amount').value) || 5000;
+            const monthlyReturn = parseFloat(document.getElementById('inv-monthly-return').value) || 950;
+            
+            const paybackMonths = monthlyReturn > 0 ? (amount / monthlyReturn).toFixed(1) : 'N/A';
+            const annualReturn = monthlyReturn * 12;
+            const roiPercentage = ((annualReturn / amount) * 100).toFixed(1);
+
+            document.getElementById('investment-result-container').innerHTML = `
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-white/10 p-4 rounded-xl border border-white/10">
+                        <span class="text-[11px] uppercase font-bold text-blue-200">Recuperación (Payback)</span>
+                        <p class="text-2xl font-mono font-extrabold text-white mt-1">${paybackMonths} meses</p>
+                    </div>
+                    <div class="bg-white/10 p-4 rounded-xl border border-white/10">
+                        <span class="text-[11px] uppercase font-bold text-blue-200">ROI Anual Estimado</span>
+                        <p class="text-2xl font-mono font-extrabold text-amber-400 mt-1">${roiPercentage}%</p>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-200 mt-2">Con una inversión de <strong>$${amount} USD</strong>, recuperarás el capital en aproximadamente <strong>${paybackMonths} meses</strong> generando un flujo neto anual positivo de <strong>$${annualReturn} USD</strong>.</p>
+            `;
+        }
+
+        function calculateMarketingMetrics(event) {
+            event.preventDefault();
+            const spend = parseFloat(document.getElementById('mkt-spend').value) || 0;
+            const leads = parseFloat(document.getElementById('mkt-leads').value) || 1;
+            const enrolled = parseFloat(document.getElementById('mkt-enrolled').value) || 0;
+
+            const cpl = (spend / leads).toFixed(2);
+            const cpa = enrolled > 0 ? (spend / enrolled).toFixed(2) : 'N/A';
+            const conversion = ((enrolled / leads) * 100).toFixed(1);
+
+            document.getElementById('mkt-res-cpl').textContent = '$' + cpl;
+            document.getElementById('mkt-res-cpa').textContent = '$' + cpa;
+            document.getElementById('mkt-res-conversion').textContent = conversion + '%';
+        }
+
+        function calculateScholarshipImpact() {
+            const baseFee = parseFloat(document.getElementById('sch-base-fee').value) || 140;
+            const discountPct = parseFloat(document.getElementById('sch-type').value) || 15;
+            const qty = parseInt(document.getElementById('sch-students-qty').value) || 25;
+
+            const discountAmount = baseFee * (discountPct / 100);
+            const netFee = baseFee - discountAmount;
+            const totalMonthlyGroupRevenue = netFee * qty;
+            const totalMonthlyDiscountCost = discountAmount * qty;
+
+            document.getElementById('scholarship-result-container').innerHTML = `
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    <div class="bg-white/10 p-3 rounded-xl border border-white/10">
+                        <span class="text-[10px] uppercase font-bold text-slate-300">Cuota Neta por Alumno</span>
+                        <p class="text-xl font-mono font-extrabold text-amber-400 mt-1">$${netFee.toFixed(2)} USD</p>
+                    </div>
+                    <div class="bg-white/10 p-3 rounded-xl border border-white/10">
+                        <span class="text-[10px] uppercase font-bold text-slate-300">Descuento Unitario</span>
+                        <p class="text-xl font-mono font-extrabold text-white mt-1">-$${discountAmount.toFixed(2)}</p>
+                    </div>
+                    <div class="bg-white/10 p-3 rounded-xl border border-white/10 col-span-2 md:col-span-1">
+                        <span class="text-[10px] uppercase font-bold text-slate-300">Recaudación Grupo (${qty} alu.)</span>
+                        <p class="text-xl font-mono font-extrabold text-emerald-400 mt-1">$${totalMonthlyGroupRevenue.toFixed(2)}</p>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-200 mt-2">Aplicando este <strong>${discountPct}%</strong> de descuento a ${qty} alumnos, el costo total mensual resignado es de <strong>$${totalMonthlyDiscountCost.toFixed(2)} USD</strong>, asegurando un flujo total de <strong>$${totalMonthlyGroupRevenue.toFixed(2)} USD</strong>.</p>
+            `;
+        }
+
+        function calculateTeacherPayroll() {
+            const hours = parseFloat(document.getElementById('teach-hours').value) || 0;
+            const rate = parseFloat(document.getElementById('teach-rate').value) || 0;
+            const total = hours * rate;
+
+            document.getElementById('teacher-result-container').innerHTML = `
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                        <span class="text-[10px] uppercase font-bold text-slate-400">Total Horas Cátedra</span>
+                        <p class="text-xl font-mono font-bold text-white mt-1">${hours} hrs</p>
+                    </div>
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                        <span class="text-[10px] uppercase font-bold text-slate-400">Nómina Total a Abonar</span>
+                        <p class="text-xl font-mono font-extrabold text-amber-400 mt-1">$${total.toLocaleString()} USD</p>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-300 mt-2">Cálculo de honorarios basado en tarifa por hora docente y cantidad de comisiones activas.</p>
+            `;
+        }
+
+        function calculateCashFlow() {
+            const revenue = parseFloat(document.getElementById('cf-revenue').value) || 0;
+            const expenses = parseFloat(document.getElementById('cf-expenses').value) || 0;
+            const netProfit = revenue - expenses;
+            const margin = revenue > 0 ? ((netProfit / revenue) * 100).toFixed(1) : 0;
+
+            document.getElementById('cashflow-result-container').innerHTML = `
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-white/10 p-4 rounded-xl border border-white/10">
+                        <span class="text-[11px] uppercase font-bold text-blue-200">Resultado Neto (Superávit)</span>
+                        <p class="text-2xl font-mono font-extrabold text-emerald-400 mt-1">$${netProfit.toLocaleString()} USD</p>
+                    </div>
+                    <div class="bg-white/10 p-4 rounded-xl border border-white/10">
+                        <span class="text-[11px] uppercase font-bold text-blue-200">Margen Operativo</span>
+                        <p class="text-2xl font-mono font-extrabold text-amber-400 mt-1">${margin}%</p>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-200 mt-2">Con ingresos por <strong>$${revenue.toLocaleString()} USD</strong> y egresos totales de <strong>$${expenses.toLocaleString()} USD</strong>, BritannIA mantiene un flujo de caja saludable y superavitario.</p>
+            `;
+        }
+
+        function saveAccountSettings(event) {
+            event.preventDefault();
+            const name = document.getElementById('settings-name').value;
+            const user = document.getElementById('settings-username').value;
+            
+            currentUserSession.name = name;
+            currentUserSession.user = user;
+            document.getElementById('user-display-name').textContent = name;
+            document.getElementById('user-avatar').textContent = name.charAt(0);
+
+            showCustomModal('Cuenta Actualizada', 'Tus datos de perfil y credenciales se han actualizado correctamente.');
+        }
+
+        function selectInstitute(name, price, rating, address, phone, mapsUrl) {
+            document.getElementById('comp-name').textContent = name;
+            document.getElementById('comp-price').textContent = price + ' / mes';
+            document.getElementById('comp-rating').textContent = `${rating} ⭐ | ${address}`;
+            document.getElementById('comp-actions').innerHTML = `
+                <a href="${mapsUrl}" target="_blank" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition inline-flex items-center gap-1">
+                    <i class="fa-solid fa-map-pin"></i> Abrir Google Maps (${phone})
+                </a>
+            `;
+        }
+
+        function syncWithGoogleMaps(manual = false) {
+            const statusText = document.getElementById('last-sync-text');
+            const syncBtn = document.getElementById('sync-btn');
+            
+            if (manual) {
+                syncBtn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> <span>Sincronizando...</span>`;
+                setTimeout(() => {
+                    syncBtn.innerHTML = `<i class="fa-solid fa-rotate"></i> <span>Sincronizar Google Maps Ahora</span>`;
+                    statusText.textContent = `Última revisión sincronizada con Google Maps: Hoy (${new Date().toLocaleDateString()}).`;
+                    showCustomModal('Sincronización Exitosa', 'Las valoraciones en Google Maps y los datos de la competencia en Quilmes se han actualizado correctamente.');
+                }, 800);
+            }
+        }
+
+        function showCustomModal(title, message) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            document.getElementById('custom-modal').classList.remove('hidden');
+            document.getElementById('custom-modal').classList.add('flex');
+        }
+
+        function closeCustomModal() {
+            document.getElementById('custom-modal').classList.remove('flex');
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        function triggerNotification() {
+            showCustomModal('Centro de Notificaciones', 'No hay alertas pendientes. Todos los módulos operativos operan con normalidad.');
+        }
+
+        let marketChartInstance = null;
+        let overviewGrowthInstance = null;
+        let demographicsChartInstance = null;
+        let studentsGrowthChartInstance = null;
+        let marketingChannelsInstance = null;
+
+        function initCharts() {
+            if (marketChartInstance) return;
+
+            const ctxBar = document.getElementById('marketComparisonChart').getContext('2d');
+            marketChartInstance = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: ['BritannIA (Nosotros)', 'IACB Quilmes', 'Liceo Británico', 'Quilmes School', 'Instituto Buckingham'],
+                    datasets: [{
+                        label: 'Cuota Mensual ($ USD)',
+                        data: [140, 155, 150, 140, 165],
+                        backgroundColor: ['#1e40af', '#cbd5e1', '#cbd5e1', '#cbd5e1', '#cbd5e1'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            const ctxOverviewGrowth = document.getElementById('overviewStudentsGrowthChart').getContext('2d');
+            overviewGrowthInstance = new Chart(ctxOverviewGrowth, {
+                type: 'line',
+                data: {
+                    labels: ['Ene', 'Feb', 'Mar', 'Abr'],
+                    datasets: [{
+                        label: 'Alumnos Totales',
+                        data: studentState.monthlyHistory,
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: false, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            const ctxDoughnut = document.getElementById('studentsDemographicsChart').getContext('2d');
+            demographicsChartInstance = new Chart(ctxDoughnut, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Niños (Kids)', 'Adolescentes (Teens)', 'Adultos'],
+                    datasets: [{
+                        data: [studentState.kids, studentState.teens, studentState.adults],
+                        backgroundColor: ['#2563eb', '#f59e0b', '#10b981'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    cutout: '70%'
+                }
+            });
+
+            const ctxStudentsGrowth = document.getElementById('studentsGrowthChart').getContext('2d');
+            studentsGrowthChartInstance = new Chart(ctxStudentsGrowth, {
+                type: 'line',
+                data: {
+                    labels: ['Nov', 'Dic', 'Ene', 'Feb', 'Mar', 'Abr'],
+                    datasets: [{
+                        label: 'Matrícula Activa',
+                        data: [270, 280, 290, 310, 325, studentState.kids + studentState.teens + studentState.adults],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: false, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            const ctxMarketing = document.getElementById('marketingChannelsChart').getContext('2d');
+            marketingChannelsInstance = new Chart(ctxMarketing, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Meta Ads (IG/FB)', 'Google Ads', 'Referidos / Boca en Boca'],
+                    datasets: [{
+                        data: [55, 25, 20],
+                        backgroundColor: ['#2563eb', '#f59e0b', '#10b981'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    cutout: '70%'
+                }
+            });
+        }
+
+        function updateChartsData() {
+            if (!demographicsChartInstance || !studentsGrowthChartInstance || !overviewGrowthInstance) return;
+
+            demographicsChartInstance.data.datasets[0].data = [studentState.kids, studentState.teens, studentState.adults];
+            demographicsChartInstance.update();
+
+            const total = studentState.kids + studentState.teens + studentState.adults;
+            studentState.monthlyHistory[studentState.monthlyHistory.length - 1] = total;
+
+            overviewGrowthInstance.data.datasets[0].data = [...studentState.monthlyHistory];
+            overviewGrowthInstance.update();
+
+            studentsGrowthChartInstance.data.datasets[0].data[5] = total;
+            studentsGrowthChartInstance.update();
+        }
+    </script>
+</body>
+</html>
